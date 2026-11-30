@@ -191,14 +191,25 @@ docker-compose up --build
 - Backend: `http://localhost:8000`
 
 ### Vercel (Frontend)
-Build command: `npm run build`  
-Output directory: `dist`  
-Set environment variable `VITE_API_URL` to backend domain.
+Set the project root to `frontend`, build command to `npm run build`, and output directory to `dist`.
+Configure `VITE_API_URL` to the Render service origin, without a trailing slash or `/api`, for example:
+`https://nexus-ai-ul3f.onrender.com`.
+Vite embeds this value at build time, so redeploy Vercel after changing it.
 
 ### Render (Backend)
-Environment: `Python 3`  
-Build command: `pip install -r requirements.txt`  
-Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+Set the service root to `backend`, environment to `Python 3`, build command to
+`pip install -r requirements.txt`, and start command to
+`uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+
+Configure these environment variables:
+
+| Variable | Value |
+| :--- | :--- |
+| `ENVIRONMENT` | `production` |
+| `CORS_ORIGINS` | Your exact Vercel origin(s), comma-separated and without trailing slashes (for example `https://your-project.vercel.app,https://your-custom-domain.com`) |
+| `DATABASE_URL` | For persistent SQLite, attach a Render disk mounted at `/var/data` and set `sqlite:////var/data/nexus_ai.db`. Without a disk, Render's local filesystem is ephemeral. |
+
+Render supplies `PORT` automatically. `OPENAI_API_KEY` and `GEMINI_API_KEY` are optional; the deterministic agent workflow runs without them. Local development automatically allows `http://localhost:5173` and `http://127.0.0.1:5173`.
 
 ---
 

@@ -4,9 +4,12 @@ import datetime
 import pandas as pd
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from fastapi.testclient import TestClient
 
 from app.database.session import Base
+from app.database.session import get_db
 from app.database.models import Machine, SensorReading, AnomalyEvent, Alert, Recommendation, InvestigationRecord
+from app.main import app, get_cors_origins
 from app.data.generator import generate_industrial_dataset
 from app.data.validation import validate_and_parse_csv
 from app.ml.detector import IsolationForestDetector, StatisticalThresholdDetector
@@ -189,6 +192,56 @@ def test_dashboard_and_machine_endpoints(db_session):
     m_detail = endpoints.get_machine_detail(machine_id=m_id, db=db_session)
     assert m_detail["machine"]["id"] == m_id
     assert "readings_chart" in m_detail
+
+def test_dashboard_summary_http_route_and_cors(db_session):
+    app.dependency_overrides[get_db] = lambda: db_session
+    client = TestClient(app)
+    try:
+        response = client.get("/api/dashboard/summary")
+        assert response.status_code == 200
+        payload = response.json()
+        assert "metrics" in payload
+        assert "energy_trend" in payload
+        assert "machine_health" in payload
+        assert "recent_alerts" in payload
+        assert "recent_investigations" in payload
+        assert "recommended_actions" in payload
+        for alert in payload["recent_alerts"]:
+            assert {
+                "id", "machine_id", "timestamp", "severity", "alert_type",
+                "status", "description", "risk_score",
+            } <= alert.keys()
+        for recommendation in payload["recommended_actions"]:
+            assert {
+                "id", "machine_id", "priority", "action_title",
+                "reason", "status", "suggested_role", "created_at",
+            } <= recommendation.keys()
+
+        preflight = client.options(
+            "/api/dashboard/summary",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert preflight.status_code == 200
+        assert preflight.headers["access-control-allow-origin"] == "http://localhost:5173"
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
+def test_cors_origins_are_configurable(monkeypatch):
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("CORS_ORIGINS", "https://nexus.example, https://preview.example/")
+
+    assert get_cors_origins() == ["https://nexus.example", "https://preview.example"]
+
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    assert get_cors_origins() == [
+        "https://nexus.example",
+        "https://preview.example",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
 
 def test_simulation_trigger(db_session):
     scenario = SimulationScenarioSchema(

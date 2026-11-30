@@ -18,10 +18,22 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
+
+def get_cors_origins() -> list[str]:
+    origins = [
+        origin.strip().rstrip("/")
+        for origin in os.getenv("CORS_ORIGINS", "").split(",")
+        if origin.strip()
+    ]
+    if os.getenv("ENVIRONMENT", "development").lower() == "development":
+        origins.extend(["http://localhost:5173", "http://127.0.0.1:5173"])
+    return list(dict.fromkeys(origins))
+
+
 # CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=get_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

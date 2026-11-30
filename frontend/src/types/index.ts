@@ -120,9 +120,11 @@ export interface DashboardSummary {
     vibration: number;
     power_kw: number;
     rpm: number;
-    last_updated: string;
+    last_updated: string | null;
   }>;
-  recent_alerts: Alert[];
+  recent_alerts: Array<
+    Pick<Alert, 'id' | 'machine_id' | 'timestamp' | 'severity' | 'alert_type' | 'status' | 'description' | 'risk_score'>
+  >;
   recent_investigations: Array<{
     id: string;
     machine_id: string;
@@ -132,7 +134,9 @@ export interface DashboardSummary {
     summary: string;
     processing_mode: string;
   }>;
-  recommended_actions: Recommendation[];
+  recommended_actions: Array<
+    Pick<Recommendation, 'id' | 'machine_id' | 'priority' | 'action_title' | 'reason' | 'status' | 'suggested_role' | 'created_at'>
+  >;
 }
 
 export interface InvestigationDetail {
