@@ -1,7 +1,7 @@
 # NEXUS AI — Multi-Agent Industrial Operations Intelligence System
 
-**Hackathon:** BUILD 2036 – TiE Global Summit  
-**Track:** Applied AI & Agentic Intelligence  
+**Hackathon:** Innodata AI Hackathon
+**Track:** Coding Task Factory
 **Category:** AI / ML / Agentic Systems / Industrial Intelligence  
 **Tagline:** *"Detect. Investigate. Prioritize. Recommend."*  
 
